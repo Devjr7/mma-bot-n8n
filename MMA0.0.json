@@ -1,0 +1,95 @@
+{
+  "name": "MMA0.0",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://www.espn.com/espn/rss/mma/news",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "a27aa743-2e73-44b4-81c4-db6a79bc056f",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nif (!staticData.sentLinks) {\n  staticData.sentLinks = [];\n}\n\nconst newItems = [];\nconst LIMIT = 7;\n\n// Fighter detection map\nconst fighterMap = {\n  \"KHABIB\": \"🦅 Eagle Alert: Khabib News\",\n  \"MAKHACHEV\": \"🦅 Dagestan Alert: Islam News\",\n  \"JON JONES\": \"🐐 GOAT Watch: Jon Jones\",\n  \"MCGREGOR\": \"💰 McGregor Alert\",\n  \"ADESANYA\": \"🔥 Stylebender Update\"\n};\n\nconst alertKeywords = [\n  \"KO\",\n  \"TKO\",\n  \"SUBMISSION\",\n  \"TITLE\",\n  \"CHAMPION\"\n];\n\nfor (const item of items) {\n  let link = item.json.link;\n\n  link = link.split('#')[0];\n  link = link.split('?')[0];\n\n  if (!staticData.sentLinks.includes(link)) {\n    staticData.sentLinks.push(link);\n    item.json.link = link;\n\n    const titleUpper = item.json.title.toUpperCase();\n\n    let header = \"🥊 UFC News Update\";\n\n    // 🔥 Fighter Detection\n    for (const fighter in fighterMap) {\n      if (titleUpper.includes(fighter)) {\n        header = fighterMap[fighter];\n        break;\n      }\n    }\n\n    // 🔥 Fight Finish Detection\n    const isFightAlert = alertKeywords.some(keyword =>\n      titleUpper.includes(keyword)\n    );\n\n    if (isFightAlert) {\n      header = \"🥊🔥 UFC FIGHT FINISH ALERT 🔥🥊\";\n    }\n\n    item.json.alertHeader = header;\n    newItems.push(item);\n  }\n\n  if (newItems.length >= LIMIT) break;\n}\n\nreturn newItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "2dd35c4a-63e4-4b48-ab3a-daf4852ac8bc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1478686329591038076/d9HhYRbpnIWbE_tH9I-xVlOq23FAZkef1o7_c1LVMX_ltgIPpo9EXnwY7_kFuQNpKCvf",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ $json.alertHeader }}\n{{ $json.creator }}\n{{ $json.title }}\n{{ $json.link }}\n{{ $json.pubDate }}\n{{ $json['dc:creator'] }}\n{{ $json.contentSnippet }}\n{{ $json.guid }}\n{{ $json.isoDate }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "92f036ea-8397-4b45-94ed-afc7d6c7fb70",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "40852aaf-b4bb-4085-8b1c-8afe001d6a12",
+  "meta": {
+    "instanceId": "eea2809621a23a19d346c67c30b4be3898d871a928bfa355c8a8ff570aa039ca"
+  },
+  "id": "aGEhEVuKxvbxk08M",
+  "tags": []
+}
